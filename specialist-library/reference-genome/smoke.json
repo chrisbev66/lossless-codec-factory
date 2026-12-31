@@ -1,0 +1,102 @@
+{
+  "scope": "generated, valid v0 2bit only",
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "rows": [
+    {
+      "fixture": "development",
+      "profile": "fast",
+      "source_bytes": 960150,
+      "archive_bytes": 361111,
+      "encode_total_s": 0.041625052999961554,
+      "restored_bytes": 960150,
+      "sha256": "fb2bd21c8c5d9713a26532138857e3e5b1381e47ed3d77add1ae8e64811413fb",
+      "decode_s": 0.00270709699998406,
+      "byte_identical": true,
+      "encode_cli_wall_s": 0.21470601200007877,
+      "decode_cli_wall_s": 0.11504690400010986,
+      "encode_MB_s": 23.066637296555196,
+      "decode_MB_s": 354.6788312371716
+    },
+    {
+      "fixture": "development",
+      "profile": "size",
+      "source_bytes": 960150,
+      "archive_bytes": 334787,
+      "encode_total_s": 0.0663837639999656,
+      "restored_bytes": 960150,
+      "sha256": "fb2bd21c8c5d9713a26532138857e3e5b1381e47ed3d77add1ae8e64811413fb",
+      "decode_s": 0.0023323919999711507,
+      "byte_identical": true,
+      "encode_cli_wall_s": 0.17391645299994707,
+      "decode_cli_wall_s": 0.10393344899989643,
+      "encode_MB_s": 14.463626979640647,
+      "decode_MB_s": 411.658932122849
+    },
+    {
+      "fixture": "development",
+      "profile": "whole-zstd3-in-memory-control",
+      "source_bytes": 960150,
+      "archive_bytes": 347726,
+      "byte_identical": true,
+      "encode_MB_s": 567.6141583453325,
+      "decode_MB_s": 1892.4693454174292
+    },
+    {
+      "fixture": "development",
+      "profile": "whole-zstd16-in-memory-control",
+      "source_bytes": 960150,
+      "archive_bytes": 330206,
+      "byte_identical": true,
+      "encode_MB_s": 21.947350223490066,
+      "decode_MB_s": 1601.445746051106
+    },
+    {
+      "fixture": "holdout",
+      "profile": "fast",
+      "source_bytes": 1091593,
+      "archive_bytes": 412108,
+      "encode_total_s": 0.04580765799983055,
+      "restored_bytes": 1091593,
+      "sha256": "e43fdb9cd7d37e59378d20fb6f5917ebc9fedd130b99011099b343c30eb79980",
+      "decode_s": 0.003500761999930546,
+      "byte_identical": true,
+      "encode_cli_wall_s": 0.14710372100012137,
+      "decode_cli_wall_s": 0.1106936510000196,
+      "encode_MB_s": 23.829923808897586,
+      "decode_MB_s": 311.8158275317365
+    },
+    {
+      "fixture": "holdout",
+      "profile": "size",
+      "source_bytes": 1091593,
+      "archive_bytes": 381355,
+      "encode_total_s": 0.0710797519998323,
+      "restored_bytes": 1091593,
+      "sha256": "e43fdb9cd7d37e59378d20fb6f5917ebc9fedd130b99011099b343c30eb79980",
+      "decode_s": 0.002594779999981256,
+      "byte_identical": true,
+      "encode_cli_wall_s": 0.19210431099986636,
+      "decode_cli_wall_s": 0.10917876999997134,
+      "encode_MB_s": 15.357298939402257,
+      "decode_MB_s": 420.68807375110237
+    },
+    {
+      "fixture": "holdout",
+      "profile": "whole-zstd3-in-memory-control",
+      "source_bytes": 1091593,
+      "archive_bytes": 397709,
+      "byte_identical": true,
+      "encode_MB_s": 693.2043188059079,
+      "decode_MB_s": 3945.9399853378627
+    },
+    {
+      "fixture": "holdout",
+      "profile": "whole-zstd16-in-memory-control",
+      "source_bytes": 1091593,
+      "archive_bytes": 378590,
+      "byte_identical": true,
+      "encode_MB_s": 21.55806226139736,
+      "decode_MB_s": 3720.925396299982
+    }
+  ]
+}

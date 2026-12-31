@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+engine/bin/
+engine/ultra-p8-64/bin/
+engine/st-s-ppmd-high-candidate/ppmd-high
+*.tt
+*.partial
+*.restored
+*.stf
+results.local.json

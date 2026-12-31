@@ -1,0 +1,172 @@
+[
+  {
+    "id": "st-flight",
+    "description": "Review typed telemetry adapters/projection; preserve original file bytes and metadata versus canonical values; dependencies and fixtures.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-retail",
+    "description": "Indexed typed row implementation and query/benchmark scripts; isolate schema/codecs, retain original decimal/spelling representation and index cost.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-retail-synthetic-schema",
+    "description": "Synthetic 16-field retail-schema experiment; recover underlying retail adapter, schema and exact fixture. Synthetic data only.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-trade-crypto",
+    "description": "Python/NumPy/PyArrow/zstandard plus native C++ libzstd decoder. Demonstrated STC2 fixed-point/delta/delta-delta/gcd/planes and timestamp dependency; canonical typed rows not arbitrary CSV byte exact. Need representation-preserving wrapper, signed-range checks and archive budget.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-trade-cold",
+    "description": "Provision/restore scripts; identify exact codec linkage and portable data schema; no remote operation included.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-trade-itch-fullday",
+    "description": "Native ordinal/cache and typed replay paths; source closure + protocol/order; local replay only.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-trade-lzbench",
+    "description": "Report and benchmark scripts only; find matching binaries/source and exact fixture.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-genome-reference-full-fast",
+    "description": "Original Fast and Size whole-file UCSC 2bit codecs, exact v0 both endian; download source package.",
+    "status": "ready-original"
+  },
+  {
+    "id": "st-genome-cram-whole",
+    "description": "C++ native and canonical BAM; HTSlib/samtools and exact source-format distinction; original compressed CRAM may not restore bitwise from canonical BAM.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-genome-indexed-v3",
+    "description": "C++ sequence/annotation source; isolate native APIs and preserve FASTA bytes and index accounting.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-genome-v5-improvement",
+    "description": "Native CRAM source and bridge; verify HTSlib dependencies and full byte-restore closure.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-genomics-remainder",
+    "description": "Native index/transposition, Python biomedical sparse matrices and reference adapters; need explicit typed-versus-file-byte contracts and dependency/fixture closure.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-genomics-chunk-bench",
+    "description": "Benchmark scripts only; engine closure unverified.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-pod5-arm",
+    "description": "No files listed; recover missing native source before adapter.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-pod5-native",
+    "description": "No files listed; recover missing native source before adapter.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-pod5-full",
+    "description": "No files listed; recover missing native source before adapter.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-media-raw-engine",
+    "description": "Native/media Python wrappers; validate image/metadata framing, exact restoration and external codec dependencies.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-camera-hde-production",
+    "description": "Fetch/benchmark/evidence only; verify archive engine/camera data authorization and helper source.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-cctv",
+    "description": "Benchmark/NAL experiments; isolate native bitstream-preserving implementation and external codec dependencies.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-medical-paired",
+    "description": "Image geometry/paired Python; preserve DICOM bytes metadata and coordinate framing; use synthetic or eligible public data only.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-medical-size",
+    "description": "JXL/3D and C++ context source; dependency closure and exact DICOM framing; no robustness claim.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-vehicle-mcap",
+    "description": "Native inverse/forward C++ and readers; canonical-record benchmark not generic original-container bytes. Need MCAP preservation and index cost.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-climate",
+    "description": "Integrated adapted exact unsigned 32-bit delta/XOR byte planes, IDs111\u2013114; HDF5/NetCDF container and metadata support separately pending.",
+    "status": "ingredient-package"
+  },
+  {
+    "id": "st-cryoem",
+    "description": "Integrated archived uint8 low-count transform, IDs106\u2013108. MRC/EER/TIFF container support separately pending.",
+    "status": "ingredient-package"
+  },
+  {
+    "id": "st-ai-size-improve-round2",
+    "description": "No files listed; recover missing source.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-ai-fast-decode",
+    "description": "Integrated archived interleaved LUT bit-pattern ingredient ID110; raw aligned BF16 words, not full model-container support.",
+    "status": "ingredient-package"
+  },
+  {
+    "id": "st-ai-evidence-stage",
+    "description": "README only; recover actual codec source and fixtures.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-single-cell",
+    "description": "Native sparse source and Python adapters; index-inclusive full byte exactness versus logical sparse matrix.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-variants-parity",
+    "description": "Python benchmark, single/explicit index; recover VCF adapter dependency and ensure source lexical bytes and metadata exact.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-astro-radio",
+    "description": "Measurement-set and UVFITS Python; exact source-bit/framing and dependency checks.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-astro-radio-tuned",
+    "description": "Native C++ restore and Python tuned; validate format, metadata, original source bytes.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-physics",
+    "description": "Original exact STRX1 ROOT TTree/ZLIB1 Fast and Size, whole-file source package; unsupported recompression fails closed.",
+    "status": "ready-original"
+  },
+  {
+    "id": "st-maritime",
+    "description": "Method and study script only; no transport claims; civilian format-only closure needed.",
+    "status": "historical-source-review"
+  },
+  {
+    "id": "st-structured-json",
+    "description": "Integrated optional real C++ MJA1 JSON type/key/value lane transform, per-block plain/native fallback, TSD1 IDs 100\u2013105; source and exact tests included. Synthetic and public fixture verification only.",
+    "status": "ingredient-package"
+  }
+]

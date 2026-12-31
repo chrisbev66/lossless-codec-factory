@@ -1,0 +1,74 @@
+Selected PPMd source units and headers from 7-Zip tag 26.06
+Upstream: https://github.com/ip7z/7zip/tree/26.06/C
+Pinned source archive SHA-256: 63bbf0ede83e4286ec8a2905ed732a12acc36dd4771984d870b054240ce761fa
+Only the named units are compiled; other 7-Zip components have their own terms.
+
+Ppmd7.c
+/* Ppmd7.c -- PPMdH codec
+2023-09-07 : Igor Pavlov : Public domain
+This code is based on PPMd var.H (2001): Dmitry Shkarin : Public domain */
+
+Ppmd7Enc.c
+/* Ppmd7Enc.c -- Ppmd7z (PPMdH with 7z Range Coder) Encoder
+: Igor Pavlov : Public domain
+This code is based on:
+  PPMd var.H (2001): Dmitry Shkarin : Public domain */
+
+Ppmd7Dec.c
+/* Ppmd7Dec.c -- Ppmd7z (PPMdH with 7z Range Coder) Decoder
+2023-09-07 : Igor Pavlov : Public domain
+This code is based on:
+  PPMd var.H (2001): Dmitry Shkarin : Public domain */
+
+Ppmd8.c
+/* Ppmd8.c -- PPMdI codec
+: Igor Pavlov : Public domain
+This code is based on PPMd var.I (2002): Dmitry Shkarin : Public domain */
+
+Ppmd8Enc.c
+/* Ppmd8Enc.c -- Ppmd8 (PPMdI) Encoder
+2023-09-07 : Igor Pavlov : Public domain
+This code is based on:
+  PPMd var.I (2002): Dmitry Shkarin : Public domain
+  Carryless rangecoder (1999): Dmitry Subbotin : Public domain */
+
+Ppmd8Dec.c
+/* Ppmd8Dec.c -- Ppmd8 (PPMdI) Decoder
+2023-09-07 : Igor Pavlov : Public domain
+This code is based on:
+  PPMd var.I (2002): Dmitry Shkarin : Public domain
+  Carryless rangecoder (1999): Dmitry Subbotin : Public domain */
+
+Ppmd7.h
+/* Ppmd7.h -- Ppmd7 (PPMdH) compression codec
+2023-04-02 : Igor Pavlov : Public domain
+This code is based on:
+  PPMd var.H (2001): Dmitry Shkarin : Public domain */
+
+Ppmd8.h
+/* Ppmd8.h -- Ppmd8 (PPMdI) compression codec
+2023-04-02 : Igor Pavlov : Public domain
+This code is based on:
+  PPMd var.I (2002): Dmitry Shkarin : Public domain
+  Carryless rangecoder (1999): Dmitry Subbotin : Public domain */
+
+Ppmd.h
+/* Ppmd.h -- PPMD codec common code
+2023-03-05 : Igor Pavlov : Public domain
+This code is based on PPMd var.H (2001): Dmitry Shkarin : Public domain */
+
+CpuArch.h
+/* CpuArch.h -- CPU specific code
+Igor Pavlov : Public domain */
+
+7zTypes.h
+/* 7zTypes.h -- Basic types
+: Igor Pavlov : Public domain */
+
+Precomp.h
+/* Precomp.h -- precompilation file
+: Igor Pavlov : Public domain */
+
+Compiler.h
+/* Compiler.h : Compiler specific defines and pragmas
+: Igor Pavlov : Public domain */

@@ -1,0 +1,605 @@
+[
+  {
+    "id": 0,
+    "name": "Literal",
+    "family": "Literal",
+    "description": "Stores original block bytes without a compression transform.",
+    "suitable": "Already compressed or incompressible bytes; fallback for other methods.",
+    "tradeoffs": "No payload savings; TSD1 framing still costs bytes.",
+    "decoder": "TSD1 reader only."
+  },
+  {
+    "id": 1,
+    "name": "Core Mix P8",
+    "family": "Native compression",
+    "description": "Native adaptive byte compressor; evaluates context models and an automatic small-block fallback, choosing the smallest representation.",
+    "suitable": "General mixed binary and text.",
+    "tradeoffs": "Model search and independent blocks cost CPU and memory; can lose to a more specialized transform.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8)."
+  },
+  {
+    "id": 2,
+    "name": "Exact repeat+arithmetic/P8",
+    "family": "Sequence discovery",
+    "description": "Finds profitable exact repeated byte patterns (up to 16 bytes) and constant-step modular integer sequences (1, 2, 4 or 8-byte words); stores sequence records and residual bytes separately, compressed with P8.",
+    "suitable": "Counter arrays, repeated records, regularly spaced numerical values.",
+    "tradeoffs": "Scanning and record overhead may outweigh savings; no approximate matches.",
+    "decoder": "TSD1 reader, P8 native decoder and seq inverse."
+  },
+  {
+    "id": 3,
+    "name": "Exact repeat+arithmetic+quadratic/P8",
+    "family": "Sequence discovery",
+    "description": "Adds exact constant-second-difference integer sequences to repeated patterns and constant-step runs, using the same P8-compressed record and residual streams.",
+    "suitable": "Regular numeric trends, counters, repeated binary patterns.",
+    "tradeoffs": "Extra candidate scanning; noisy data rarely matches a complete exact run.",
+    "decoder": "TSD1 reader, P8 native decoder and seq inverse."
+  },
+  {
+    "id": 4,
+    "name": "One correction split/P8",
+    "family": "Sequence discovery",
+    "description": "Searches repeating and constant-step integer runs, allowing one exact outlier in a qualifying arithmetic run. Splits records, outlier positions, outlier values and residual bytes into four P8 streams.",
+    "suitable": "Counters or regular binary sequences with occasional isolated exceptions.",
+    "tradeoffs": "Multiple streams incur framing costs and extra scan time; more than one outlier is not represented in the same corrected run.",
+    "decoder": "TSD1 reader, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 5,
+    "name": "Delta/P8",
+    "family": "Byte transform",
+    "description": "Replaces each byte with its difference from the previous byte modulo 256, starting from zero; compresses with P8.",
+    "suitable": "Smooth byte sequences or recurring changes.",
+    "tradeoffs": "Can destroy existing repetition or create noisy differences; exact inverse only, not numerical approximation.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8). Inverse byte accumulation."
+  },
+  {
+    "id": 6,
+    "name": "Shuffle2/P8",
+    "family": "Byte transform",
+    "description": "Groups byte positions within consecutive 2-byte words into 2 separate planes; preserves a partial trailing word and compresses with P8.",
+    "suitable": "Aligned 2-byte integer/float bit patterns and fixed-width records with similar byte positions.",
+    "tradeoffs": "Wrong alignment or mixed-width data may reduce locality; extra copy and inverse.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8). Inverse 2-byte shuffle."
+  },
+  {
+    "id": 7,
+    "name": "Shuffle4/P8",
+    "family": "Byte transform",
+    "description": "Groups byte positions within consecutive 4-byte words into 4 separate planes; preserves a partial trailing word and compresses with P8.",
+    "suitable": "Aligned 4-byte integer/float bit patterns and fixed-width records with similar byte positions.",
+    "tradeoffs": "Wrong alignment or mixed-width data may reduce locality; extra copy and inverse.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8). Inverse 4-byte shuffle."
+  },
+  {
+    "id": 8,
+    "name": "Shuffle8/P8",
+    "family": "Byte transform",
+    "description": "Groups byte positions within consecutive 8-byte words into 8 separate planes; preserves a partial trailing word and compresses with P8.",
+    "suitable": "Aligned 8-byte integer/float bit patterns and fixed-width records with similar byte positions.",
+    "tradeoffs": "Wrong alignment or mixed-width data may reduce locality; extra copy and inverse.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8). Inverse 8-byte shuffle."
+  },
+  {
+    "id": 9,
+    "name": "Standard LZMA2/XZ-9",
+    "family": "Standard backend",
+    "description": "Compresses the original bytes directly as an XZ stream using Python lzma preset 9; no Lossless Codec Factory preprocessing.",
+    "suitable": "Text, binaries and general files with repeated substrings.",
+    "tradeoffs": "High compression effort and dictionary memory; standard backend not a new compression algorithm.",
+    "decoder": "TSD1 reader with Python lzma (liblzma)."
+  },
+  {
+    "id": 10,
+    "name": "Shuffle4+delta/P8",
+    "family": "Byte transform",
+    "description": "Groups complete 4-byte words by byte position, leaves trailing bytes in place, then applies modular byte differences across the entire shuffled stream and compresses with P8.",
+    "suitable": "Aligned 32-bit records with correlated byte lanes.",
+    "tradeoffs": "Delta applies to bytes rather than 32-bit values; wrong width or noisy lanes can worsen results.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8). Inverse byte accumulation, then inverse 4-byte shuffle."
+  },
+  {
+    "id": 11,
+    "name": "Exact number catalogue/P8",
+    "family": "Catalogue",
+    "description": "Replaces exact 5–64-byte matches of predefined integer byte patterns (powers and neighbours, Fibonacci, factorials and selected special numbers, both endian orders) with gap/index records; separately P8-compresses records and unmatched bytes.",
+    "suitable": "Binary data containing exact known mathematical constants.",
+    "tradeoffs": "Not a fitted dictionary or formula finder for arbitrary integers; matching and index overhead may yield no benefit.",
+    "decoder": "TSD1 reader with native coredecode_parallel (P8). Immutable matching catalogue and record reconstruction."
+  },
+  {
+    "id": 16,
+    "name": "Diagonal-global-8-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 8 across the block, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 17,
+    "name": "Diagonal-global-8-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 8 across the block, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 18,
+    "name": "Diagonal-global-16-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 16 across the block, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 19,
+    "name": "Diagonal-global-16-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 16 across the block, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 20,
+    "name": "Diagonal-global-32-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 32 across the block, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 21,
+    "name": "Diagonal-global-32-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 32 across the block, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 22,
+    "name": "Diagonal-global-64-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 64 across the block, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 23,
+    "name": "Diagonal-global-64-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 64 across the block, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 24,
+    "name": "Diagonal-global-128-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 128 across the block, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 25,
+    "name": "Diagonal-global-128-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 128 across the block, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 26,
+    "name": "Diagonal-global-256-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 256 across the block, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 27,
+    "name": "Diagonal-global-256-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as rows of width 256 across the block, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final row unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 28,
+    "name": "Diagonal-tile-4-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 4 × 4 tiles, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 29,
+    "name": "Diagonal-tile-4-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 4 × 4 tiles, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 30,
+    "name": "Diagonal-tile-8-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 8 × 8 tiles, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 31,
+    "name": "Diagonal-tile-8-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 8 × 8 tiles, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 32,
+    "name": "Diagonal-tile-16-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 16 × 16 tiles, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 33,
+    "name": "Diagonal-tile-16-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 16 × 16 tiles, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 34,
+    "name": "Diagonal-tile-32-s-1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 32 × 32 tiles, cyclically shifts successive rows at slope -1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 35,
+    "name": "Diagonal-tile-32-s+1/sequence+P8",
+    "family": "Diagonal permutation",
+    "description": "Treats bytes as independent 32 × 32 tiles, cyclically shifts successive rows at slope +1 and emits diagonal columns. Keeps incomplete final tile unchanged, then applies the one-correction sequence/P8 method.",
+    "suitable": "Periodic or grid-like byte layouts where adjacent diagonals may expose repeated or regular values.",
+    "tradeoffs": "Geometry and slope are fixed; inappropriate layout can scramble useful repetition; permutation and sequence scan cost time.",
+    "decoder": "TSD1 reader, matching diagonal inverse, P8 decoder, correction-lane merge and seq inverse."
+  },
+  {
+    "id": 36,
+    "name": "PPMd-I O4 M4MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 4, model memory 4 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 4 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 4, 4 MiB memory, restart mode."
+  },
+  {
+    "id": 37,
+    "name": "PPMd-I O4 M16MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 4, model memory 16 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 16 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 4, 16 MiB memory, restart mode."
+  },
+  {
+    "id": 38,
+    "name": "PPMd-I O6 M4MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 6, model memory 4 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 4 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 6, 4 MiB memory, restart mode."
+  },
+  {
+    "id": 39,
+    "name": "PPMd-I O6 M16MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 6, model memory 16 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 16 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 6, 16 MiB memory, restart mode."
+  },
+  {
+    "id": 40,
+    "name": "PPMd-I O8 M4MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 8, model memory 4 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 4 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 8, 4 MiB memory, restart mode."
+  },
+  {
+    "id": 41,
+    "name": "PPMd-I O8 M16MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 8, model memory 16 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 16 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 8, 16 MiB memory, restart mode."
+  },
+  {
+    "id": 42,
+    "name": "PPMd-I O12 M4MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 12, model memory 4 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 4 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 12, 4 MiB memory, restart mode."
+  },
+  {
+    "id": 43,
+    "name": "PPMd-I O12 M16MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 12, model memory 16 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 16 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 12, 16 MiB memory, restart mode."
+  },
+  {
+    "id": 44,
+    "name": "PPMd-I O16 M4MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 16, model memory 4 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 4 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 16, 4 MiB memory, restart mode."
+  },
+  {
+    "id": 45,
+    "name": "PPMd-I O16 M16MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 16, model memory 16 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 16 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 16, 16 MiB memory, restart mode."
+  },
+  {
+    "id": 46,
+    "name": "PPMd-I O12 M64MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-I prediction-by-partial-matching, context order 12, model memory 64 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 64 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-I order 12, 64 MiB memory, restart mode."
+  },
+  {
+    "id": 47,
+    "name": "PPMd-H O16 M512MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-H prediction-by-partial-matching, context order 16, model memory 512 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 512 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-H order 16, 512 MiB memory, restart mode."
+  },
+  {
+    "id": 48,
+    "name": "PPMd-H O25 M1024MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-H prediction-by-partial-matching, context order 25, model memory 1024 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 1024 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-H order 25, 1024 MiB memory, restart mode."
+  },
+  {
+    "id": 49,
+    "name": "PPMd-H O32 M1024MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-H prediction-by-partial-matching, context order 32, model memory 1024 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 1024 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-H order 32, 1024 MiB memory, restart mode."
+  },
+  {
+    "id": 50,
+    "name": "PPMd-H O16 M1024MiB restart",
+    "family": "Standard backend",
+    "description": "Stock 7-Zip PPMd-H prediction-by-partial-matching, context order 16, model memory 1024 MiB, restart restoration mode. Compresses direct bytes without a Lossless Codec Factory transform.",
+    "suitable": "Natural-language text, source code and textual records with recurring contexts.",
+    "tradeoffs": "Model allocates up to its 1024 MiB setting plus overhead; higher orders can help longer patterns but may be slower or less effective on short/noisy blocks.",
+    "decoder": "TSD1 reader and ppmd-high helper supporting PPMd-H order 16, 1024 MiB memory, restart mode."
+  },
+  {
+    "id": 51,
+    "name": "Core Mix P8-64",
+    "family": "Native compression",
+    "description": "Uses the alternate native ultra-p8-64 Core Mix backend on original bytes, with P8 frame grouping and adaptive context coding.",
+    "suitable": "General bytes with sufficient block-level structure.",
+    "tradeoffs": "Alternate backend can produce different sizes and timing; not a stand-alone standard P8 codec.",
+    "decoder": "TSD1 reader and matching ultra-p8-64 native coredecode_parallel."
+  },
+  {
+    "id": 52,
+    "name": "Exact repeats+one correction/P8-64",
+    "family": "Sequence discovery",
+    "description": "Same exact run and one-correction four-lane transform as method 4, using the alternate P8-64 native backend for each lane.",
+    "suitable": "Regular integer data with occasional exceptions.",
+    "tradeoffs": "Additional candidate scan, four streams, and alternate native backend costs.",
+    "decoder": "TSD1 reader, matching ultra-p8-64 coredecode_parallel, correction merge and seq inverse."
+  },
+  {
+    "id": 53,
+    "name": "Exact repeats+one correction/XZ-9 whole",
+    "family": "Sequence discovery",
+    "description": "Same four-lane transform as method 4, compressing each complete nonempty lane as an XZ-9 stream in a THY1 frame.",
+    "suitable": "Repeated patterns and occasional outliers where XZ suits the residual bytes.",
+    "tradeoffs": "High compression cost, four lane headers and whole-lane decoding.",
+    "decoder": "TSD1 reader and ultra-p8-64 fast_whole native helper linked to liblzma."
+  },
+  {
+    "id": 54,
+    "name": "Exact repeats+one correction/XZ-9 residual16MiB parallel",
+    "family": "Sequence discovery",
+    "description": "Like 53, but splits the residual byte lane into independent chunks of at most 16 MiB; native helper decompresses chunks in parallel.",
+    "suitable": "Larger structured blocks with substantial unmatched residuals.",
+    "tradeoffs": "Chunk splitting can reduce compression; parallel decoder requires more CPU and memory.",
+    "decoder": "TSD1 reader and ultra-p8-64 fast_parallel native helper linked to liblzma."
+  },
+  {
+    "id": 80,
+    "name": "Calendar date partition / epoch adaptive",
+    "family": "Calendar",
+    "description": "Tries canonical concatenated YYYYMMDD records as epoch-day offsets, delta bitpacks/varints, month dictionaries/runs or bitmaps; chooses the smallest exact typed frame, optionally Zstd-19. Edge fragments retained.",
+    "suitable": "Valid fixed-width eight-digit calendar dates without separators.",
+    "tradeoffs": "Not a CSV/date parser for arbitrary formats; typed record framing and probing cost bytes/time, fallback on no gain.",
+    "decoder": "TSD1 reader, calendar adapter and st_calendar date inverse, Python zstandard."
+  },
+  {
+    "id": 81,
+    "name": "Calendar zoned time / offset dictionary adaptive",
+    "family": "Calendar",
+    "description": "Tries canonical newline-separated YYYYMMDDTHHMMSS±HHMM[zone] records using epoch/day or month grouping, time-of-day and dictionaries of lexical zones and actual offsets; chooses smallest exact typed frame, optionally Zstd-19.",
+    "suitable": "Canonical second-resolution zoned timestamps, repeated zones and nearby times.",
+    "tradeoffs": "Other timestamp syntax is not supported; dictionary overhead and validation cost; literal fallback when no gain.",
+    "decoder": "TSD1 reader, calendar adapter and st_calendar timestamp inverse, Python zstandard."
+  },
+  {
+    "id": 100,
+    "name": "Structured JSON type lanes / Zstd3",
+    "family": "JSON lexical lanes",
+    "description": "Separates JSON-like lexical structure from values, grouping values by token type; emits native MJA1 archive with Zstd level 3. Restores exact source bytes rather than normalized JSON.",
+    "suitable": "JSON-like records or block fragments containing repeated keys and similar values.",
+    "tradeoffs": "Probe requires plausible JSON-like structure; not a generic JSON parser or schema guarantee. Lane metadata and higher Zstd levels can cost time or size.",
+    "decoder": "TSD1 reader and built json_lanes native helper (libzstd)."
+  },
+  {
+    "id": 101,
+    "name": "Structured JSON type lanes / Zstd9",
+    "family": "JSON lexical lanes",
+    "description": "Separates JSON-like lexical structure from values, grouping values by token type; emits native MJA1 archive with Zstd level 9. Restores exact source bytes rather than normalized JSON.",
+    "suitable": "JSON-like records or block fragments containing repeated keys and similar values.",
+    "tradeoffs": "Probe requires plausible JSON-like structure; not a generic JSON parser or schema guarantee. Lane metadata and higher Zstd levels can cost time or size.",
+    "decoder": "TSD1 reader and built json_lanes native helper (libzstd)."
+  },
+  {
+    "id": 102,
+    "name": "Structured JSON type lanes / Zstd19",
+    "family": "JSON lexical lanes",
+    "description": "Separates JSON-like lexical structure from values, grouping values by token type; emits native MJA1 archive with Zstd level 19. Restores exact source bytes rather than normalized JSON.",
+    "suitable": "JSON-like records or block fragments containing repeated keys and similar values.",
+    "tradeoffs": "Probe requires plausible JSON-like structure; not a generic JSON parser or schema guarantee. Lane metadata and higher Zstd levels can cost time or size.",
+    "decoder": "TSD1 reader and built json_lanes native helper (libzstd)."
+  },
+  {
+    "id": 103,
+    "name": "Structured JSON key lanes / Zstd3",
+    "family": "JSON lexical lanes",
+    "description": "Separates JSON-like lexical structure from values, grouping values by associated key; emits native MJA1 archive with Zstd level 3. Restores exact source bytes rather than normalized JSON.",
+    "suitable": "JSON-like records or block fragments containing repeated keys and similar values.",
+    "tradeoffs": "Probe requires plausible JSON-like structure; not a generic JSON parser or schema guarantee. Lane metadata and higher Zstd levels can cost time or size.",
+    "decoder": "TSD1 reader and built json_lanes native helper (libzstd)."
+  },
+  {
+    "id": 104,
+    "name": "Structured JSON key lanes / Zstd9",
+    "family": "JSON lexical lanes",
+    "description": "Separates JSON-like lexical structure from values, grouping values by associated key; emits native MJA1 archive with Zstd level 9. Restores exact source bytes rather than normalized JSON.",
+    "suitable": "JSON-like records or block fragments containing repeated keys and similar values.",
+    "tradeoffs": "Probe requires plausible JSON-like structure; not a generic JSON parser or schema guarantee. Lane metadata and higher Zstd levels can cost time or size.",
+    "decoder": "TSD1 reader and built json_lanes native helper (libzstd)."
+  },
+  {
+    "id": 105,
+    "name": "Structured JSON key lanes / Zstd19",
+    "family": "JSON lexical lanes",
+    "description": "Separates JSON-like lexical structure from values, grouping values by associated key; emits native MJA1 archive with Zstd level 19. Restores exact source bytes rather than normalized JSON.",
+    "suitable": "JSON-like records or block fragments containing repeated keys and similar values.",
+    "tradeoffs": "Probe requires plausible JSON-like structure; not a generic JSON parser or schema guarantee. Lane metadata and higher Zstd levels can cost time or size.",
+    "decoder": "TSD1 reader and built json_lanes native helper (libzstd)."
+  },
+  {
+    "id": 106,
+    "name": "Low-count 2-bit + exact overflow / Zstd1",
+    "family": "Low-count bytes",
+    "description": "Packs low integer counts into 2-bit symbols, preserves full exact values beyond the low-count range in overflow data, and compresses using Zstd level 1.",
+    "suitable": "Raw uint8 counts, especially blocks whose sampled bytes are at least 85% values 0–3.",
+    "tradeoffs": "Overflow-heavy data and framing can dilute savings; heuristic does not identify microscopy container formats.",
+    "decoder": "TSD1 reader and native count_lanes shared library linked to libzstd."
+  },
+  {
+    "id": 107,
+    "name": "Low-count 2-bit + exact overflow / Zstd3",
+    "family": "Low-count bytes",
+    "description": "Packs low integer counts into 2-bit symbols, preserves full exact values beyond the low-count range in overflow data, and compresses using Zstd level 3.",
+    "suitable": "Raw uint8 counts, especially blocks whose sampled bytes are at least 85% values 0–3.",
+    "tradeoffs": "Overflow-heavy data and framing can dilute savings; heuristic does not identify microscopy container formats.",
+    "decoder": "TSD1 reader and native count_lanes shared library linked to libzstd."
+  },
+  {
+    "id": 108,
+    "name": "Low-count 2-bit + exact overflow / Zstd9",
+    "family": "Low-count bytes",
+    "description": "Packs low integer counts into 2-bit symbols, preserves full exact values beyond the low-count range in overflow data, and compresses using Zstd level 9.",
+    "suitable": "Raw uint8 counts, especially blocks whose sampled bytes are at least 85% values 0–3.",
+    "tradeoffs": "Overflow-heavy data and framing can dilute savings; heuristic does not identify microscopy container formats.",
+    "decoder": "TSD1 reader and native count_lanes shared library linked to libzstd."
+  },
+  {
+    "id": 110,
+    "name": "BF16 exact exponent lanes (archived interleaved LUT)",
+    "family": "BF16 bit lanes",
+    "description": "Separates exact aligned 16-bit bit-pattern exponents from sign/mantissa; uses a stored table of nine exponents and interleaved variable-width coding, preserving all original bits.",
+    "suitable": "Little-endian BF16-like words with concentrated exponents; probe requires at least 75% in the nine most frequent sampled exponents.",
+    "tradeoffs": "No quantization, model training or format detection; eligibility requires alignment and size. Sparse exponent tables or lane metadata can hurt.",
+    "decoder": "TSD1 reader and native bfloat_lanes shared library on a little-endian host."
+  },
+  {
+    "id": 111,
+    "name": "32-bit raw delta + byte planes / Zstd1",
+    "family": "32-bit word transform",
+    "description": "Takes complete little-endian 32-bit words as unsigned bit patterns; subtracts the previous word modulo 2^32, groups four byte planes, compresses using Zstd level 1, and preserves 0–3 trailing bytes.",
+    "suitable": "Aligned raw 32-bit numeric arrays and bit patterns with locally repetitive high bytes.",
+    "tradeoffs": "Probe checks sampled neighbouring high-byte equality; no float interpretation or container support. Noise or misalignment may lose, and higher Zstd level costs processing.",
+    "decoder": "TSD1 reader with NumPy, Python zstandard, inverse plane reorder and cumulative modular addition."
+  },
+  {
+    "id": 112,
+    "name": "32-bit raw delta + byte planes / Zstd9",
+    "family": "32-bit word transform",
+    "description": "Takes complete little-endian 32-bit words as unsigned bit patterns; subtracts the previous word modulo 2^32, groups four byte planes, compresses using Zstd level 9, and preserves 0–3 trailing bytes.",
+    "suitable": "Aligned raw 32-bit numeric arrays and bit patterns with locally repetitive high bytes.",
+    "tradeoffs": "Probe checks sampled neighbouring high-byte equality; no float interpretation or container support. Noise or misalignment may lose, and higher Zstd level costs processing.",
+    "decoder": "TSD1 reader with NumPy, Python zstandard, inverse plane reorder and cumulative modular addition."
+  },
+  {
+    "id": 113,
+    "name": "32-bit raw xor + byte planes / Zstd1",
+    "family": "32-bit word transform",
+    "description": "Takes complete little-endian 32-bit words as unsigned bit patterns; XORs with the previous word, groups four byte planes, compresses using Zstd level 1, and preserves 0–3 trailing bytes.",
+    "suitable": "Aligned raw 32-bit numeric arrays and bit patterns with locally repetitive high bytes.",
+    "tradeoffs": "Probe checks sampled neighbouring high-byte equality; no float interpretation or container support. Noise or misalignment may lose, and higher Zstd level costs processing.",
+    "decoder": "TSD1 reader with NumPy, Python zstandard, inverse plane reorder and cumulative XOR."
+  },
+  {
+    "id": 114,
+    "name": "32-bit raw xor + byte planes / Zstd9",
+    "family": "32-bit word transform",
+    "description": "Takes complete little-endian 32-bit words as unsigned bit patterns; XORs with the previous word, groups four byte planes, compresses using Zstd level 9, and preserves 0–3 trailing bytes.",
+    "suitable": "Aligned raw 32-bit numeric arrays and bit patterns with locally repetitive high bytes.",
+    "tradeoffs": "Probe checks sampled neighbouring high-byte equality; no float interpretation or container support. Noise or misalignment may lose, and higher Zstd level costs processing.",
+    "decoder": "TSD1 reader with NumPy, Python zstandard, inverse plane reorder and cumulative XOR."
+  }
+]
